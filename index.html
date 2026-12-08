@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contrast Checker — SensiCode99 Tools</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121828;--panel2:#0f1422;--border:#232b42;--text:#e7eaf3;--muted:#8b93a7;--accent:#7c5cff;--accent2:#9d86ff;--good:#2fbf71;--bad:#ff5c7a;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+a.back{color:var(--muted);text-decoration:none;font-size:14px}
+a.back:hover{color:var(--accent2)}
+h1{font-size:28px;margin:10px 0 4px}
+.sub{color:var(--muted);margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.cols{grid-template-columns:1fr}}
+.colorBox label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.colorRow{display:flex;gap:10px;align-items:center}
+input[type=color]{width:56px;height:44px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);padding:4px;cursor:pointer}
+input[type=text]{flex:1;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-family:var(--mono);font-size:14px}
+input[type=text]:focus{outline:none;border-color:var(--accent)}
+.ratio{text-align:center;margin:24px 0 6px}
+.ratio .big{font-size:44px;font-weight:800;font-family:var(--mono);color:var(--accent2)}
+.ratio .lbl{color:var(--muted);font-size:13.5px}
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:16px 0}
+.badge{border:1px solid var(--border);border-radius:8px;padding:10px 14px;background:var(--panel2);display:flex;justify-content:space-between;align-items:center}
+.badge .name{font-size:13.5px}
+.badge .req{color:var(--muted);font-size:12px}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.pill.pass{background:rgba(47,191,113,.16);color:var(--good);border:1px solid var(--good)}
+.pill.fail{background:rgba(255,92,122,.12);color:var(--bad);border:1px solid var(--bad)}
+.preview{border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:8px}
+.preview .bigText{font-size:22px;font-weight:700;margin:0 0 6px}
+.preview .smallText{font-size:14px;margin:0}
+.err{color:var(--bad);font-size:13.5px;min-height:20px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← All tools</a>
+  <h1>🎨 Contrast Checker</h1>
+  <p class="sub">WCAG 2.x contrast ratio between a text color and a background color, with AA/AAA verdicts.</p>
+
+  <div class="panel">
+    <div class="cols">
+      <div class="colorBox">
+        <label for="hex1">Text color</label>
+        <div class="colorRow">
+          <input type="color" id="pick1" value="#e7eaf3">
+          <input type="text" id="hex1" value="#e7eaf3" spellcheck="false">
+        </div>
+      </div>
+      <div class="colorBox">
+        <label for="hex2">Background color</label>
+        <div class="colorRow">
+          <input type="color" id="pick2" value="#0b0f17">
+          <input type="text" id="hex2" value="#0b0f17" spellcheck="false">
+        </div>
+      </div>
+    </div>
+
+    <div class="err" id="err"></div>
+
+    <div class="ratio">
+      <div class="big" id="ratioVal">—</div>
+      <div class="lbl">contrast ratio (21 is the maximum)</div>
+    </div>
+
+    <div class="badges">
+      <div class="badge"><span><span class="name">AA — normal text</span><br><span class="req">needs ≥ 4.5</span></span><span class="pill" id="bAaN">—</span></div>
+      <div class="badge"><span><span class="name">AA — large text</span><br><span class="req">needs ≥ 3.0</span></span><span class="pill" id="bAaL">—</span></div>
+      <div class="badge"><span><span class="name">AAA — normal text</span><br><span class="req">needs ≥ 7.0</span></span><span class="pill" id="bAaaN">—</span></div>
+      <div class="badge"><span><span class="name">AAA — large text</span><br><span class="req">needs ≥ 4.5</span></span><span class="pill" id="bAaaL">—</span></div>
+    </div>
+
+    <div class="preview" id="preview">
+      <p class="bigText">Large preview text</p>
+      <p class="smallText">This is normal-sized preview text. If you can read this comfortably, the pair works.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+function hexToRgb(hex) {
+  if (typeof hex !== 'string') return null;
+  var h = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(h)) h = h.split('').map(function (c) { return c + c; }).join('');
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+  return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+}
+function relLuminance(rgb) {
+  function f(c) {
+    c = c / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+  return 0.2126 * f(rgb.r) + 0.7152 * f(rgb.g) + 0.0722 * f(rgb.b);
+}
+function contrastRatio(hex1, hex2) {
+  var a = hexToRgb(hex1), b = hexToRgb(hex2);
+  if (!a || !b) return null;
+  var l1 = relLuminance(a), l2 = relLuminance(b);
+  var hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+  return (hi + 0.05) / (lo + 0.05);
+}
+function wcagBadges(ratio) {
+  return { aaNormal: ratio >= 4.5, aaLarge: ratio >= 3, aaaNormal: ratio >= 7, aaaLarge: ratio >= 4.5 };
+}
+
+if (typeof document !== 'undefined') {
+  var $ = function (id) { return document.getElementById(id); };
+  function normHex(v) {
+    var rgb = hexToRgb(v);
+    if (!rgb) return null;
+    function p(n) { return ('0' + n.toString(16)).slice(-2); }
+    return '#' + p(rgb.r) + p(rgb.g) + p(rgb.b);
+  }
+  function setPill(id, pass) {
+    var el = $(id);
+    el.textContent = pass ? 'PASS' : 'FAIL';
+    el.className = 'pill ' + (pass ? 'pass' : 'fail');
+  }
+  function update() {
+    var h1 = $('hex1').value, h2 = $('hex2').value;
+    var n1 = normHex(h1), n2 = normHex(h2);
+    if (n1) $('pick1').value = n1;
+    if (n2) $('pick2').value = n2;
+    var ratio = contrastRatio(h1, h2);
+    if (ratio === null) {
+      $('err').textContent = '✗ Enter colors as hex, e.g. #7c5cff or #fff.';
+      $('ratioVal').textContent = '—';
+      return;
+    }
+    $('err').textContent = '';
+    $('ratioVal').textContent = ratio.toFixed(2) + ' : 1';
+    var b = wcagBadges(ratio);
+    setPill('bAaN', b.aaNormal); setPill('bAaL', b.aaLarge);
+    setPill('bAaaN', b.aaaNormal); setPill('bAaaL', b.aaaLarge);
+    var pv = $('preview');
+    pv.style.background = n2;
+    pv.style.color = n1;
+  }
+  function syncFromPicker(pickId, hexId) {
+    $(hexId).value = $(pickId).value;
+    update();
+  }
+  $('pick1').addEventListener('input', function () { syncFromPicker('pick1', 'hex1'); });
+  $('pick2').addEventListener('input', function () { syncFromPicker('pick2', 'hex2'); });
+  $('hex1').addEventListener('input', update);
+  $('hex2').addEventListener('input', update);
+  update();
+}
+</script>
+</body>
+</html>
